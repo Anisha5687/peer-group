@@ -1,166 +1,114 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { getProfile, updateProfile } from "../services/api";
+import { auth } from "../services/firebase";
 import { useNavigate } from "react-router-dom";
-import { motion } from "framer-motion";
 
 export default function Profile() {
+  const [email, setEmail] = useState("");
+  const [name, setName] = useState("");
+  const [college, setCollege] = useState("");
+  const [bio, setBio] = useState("");
+  const [msg, setMsg] = useState("");
+  const [loading, setLoading] = useState(false);
   const nav = useNavigate();
 
-  const [user, setUser] = useState({
-    name: "Anisha Sharma",
-    email: "anisha@gmail.com",
-    college: "Panimalar College",
-    department: "Computer Science",
-    image: null,
-    joinedGroups: ["DSA Prep", "Maths Revision"]
-  });
+  useEffect(() => {
+    const unsubscribe = auth.onAuthStateChanged(async (user) => {
+      if (user) {
+        setEmail(user.email);
+        const data = await getProfile(user.email);
+        setName(data.name || "");
+        setCollege(data.college || "");
+        setBio(data.bio || "");
+      }
+    });
+    return () => unsubscribe();
+  }, []);
 
-  const [isOpen, setIsOpen] = useState(false);
-
-  const handleImageUpload = (e) => {
-    const file = e.target.files[0];
-    if (file) {
-      setUser({ ...user, image: URL.createObjectURL(file) });
+  const save = async () => {
+    setLoading(true);
+    try {
+      const updated = await updateProfile({ email, name, college, bio });
+      setName(updated.name || "");
+      setCollege(updated.college || "");
+      setBio(updated.bio || "");
+      setMsg("Profile updated ✅");
+    } catch (err) {
+      console.error(err);
+      setMsg("Failed to update profile ❌");
+    } finally {
+      setLoading(false);
+      setTimeout(() => setMsg(""), 2500);
     }
   };
 
-  const handleSave = (e) => {
-    e.preventDefault();
-    setIsOpen(false);
-  };
-
   return (
-    <div className="min-h-screen bg-gradient-to-b from-[#0b0f2a] to-[#1b0f3b] text-white px-4 pb-10">
+    <div className="h-screen bg-gradient-to-br from-[#060b18] via-[#0d1b35] to-[#0b1628] text-white flex items-center justify-center px-3 sm:px-6 lg:px-8 py-3 relative overflow-hidden">
 
-      {/* NAVBAR */}
-      <div className="flex justify-between items-center py-4">
-        <h1 className="text-xl font-bold">StudySync</h1>
-        <div className="flex gap-3">
-          <div className="bg-white/20 p-2 rounded-full">🔔</div>
-          <div className="bg-white/20 p-2 rounded-full">⚙️</div>
-        </div>
-      </div>
+      {/* Glow Effects */}
+      <div className="pointer-events-none absolute top-[-100px] right-[-60px] w-72 sm:w-80 h-72 sm:h-80 rounded-full bg-blue-600 opacity-10 blur-3xl" />
+      <div className="pointer-events-none absolute bottom-[-80px] left-[-60px] w-64 sm:w-72 h-64 sm:h-72 rounded-full bg-violet-600 opacity-10 blur-3xl" />
 
-      {/* PROFILE CARD */}
-      <motion.div
-        initial={{ opacity: 0, y: 40 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="bg-white/10 backdrop-blur-xl rounded-3xl p-6 text-center shadow-lg"
-      >
-        {/* IMAGE */}
-        <div className="flex justify-center mb-3 relative">
-          <label className="cursor-pointer">
-            <div className="p-1 rounded-full bg-gradient-to-r from-purple-500 to-indigo-500">
-              <div className="w-24 h-24 rounded-full bg-white flex items-center justify-center overflow-hidden">
-                {user.image ? (
-                  <img src={user.image} alt="profile" className="w-full h-full object-cover" />
-                ) : (
-                  <span className="text-3xl text-black">A</span>
-                )}
-              </div>
-            </div>
+      <div className="w-full max-w-sm sm:max-w-md md:max-w-lg lg:max-w-xl relative z-10">
 
-            <input type="file" hidden onChange={handleImageUpload} />
-          </label>
-        </div>
-
-        <h2 className="text-2xl font-bold">{user.name}</h2>
-        <p className="text-gray-300 mt-1">Student at {user.college}</p>
-
+        {/* Back Button */}
         <button
-          onClick={() => setIsOpen(true)}
-          className="mt-5 px-6 py-2 rounded-xl bg-gradient-to-r from-indigo-500 to-purple-500 hover:scale-105 transition"
+          onClick={() => nav("/home")}
+          className="flex items-center gap-2 mb-3 text-white/50 hover:text-white text-xs sm:text-sm font-medium transition group"
         >
-          Edit Profile
+          <span className="flex items-center justify-center w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-white/10 hover:bg-white/20 transition group-hover:-translate-x-0.5">
+            ←
+          </span>
+          Back to Home
         </button>
 
-        {/* INFO */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-6">
-          <InfoCard title="Username" value="@anisha" />
-          <InfoCard title="Email" value={user.email} />
-          <InfoCard title="Joined" value="Jan 2024" />
-        </div>
-      </motion.div>
+        {/* Card */}
+        <div className="bg-white/5 backdrop-blur-xl border border-white/10 rounded-2xl sm:rounded-3xl p-4 sm:p-5 shadow-2xl shadow-black/50 max-h-[88vh] flex flex-col">
 
-      {/* GROUPS */}
-      <div className="mt-8">
-        <h3 className="text-xl font-semibold mb-4">My Study Groups</h3>
+          {/* Header */}
+          <div className="mb-4">
+            <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-gradient-to-br from-blue-500 to-violet-600 flex items-center justify-center text-base sm:text-lg font-bold mb-2">
+              {name ? name.charAt(0).toUpperCase() : "?"}
+            </div>
+            <h2 className="text-base sm:text-lg font-semibold">My Profile</h2>
+            <p className="text-[10px] sm:text-xs text-white/40 mt-1">Update your personal information</p>
+          </div>
 
-        {user.joinedGroups.map((group, idx) => (
-          <motion.div
-            key={idx}
-            whileHover={{ scale: 1.03 }}
-            className="flex justify-between items-center p-4 rounded-2xl bg-white/10 backdrop-blur-lg border border-white/10 mb-4"
-          >
+          {/* Form */}
+          <div className="space-y-3 overflow-hidden">
             <div>
-              <h4 className="font-semibold">{group}</h4>
-              <p className="text-sm text-gray-400">3 Members</p>
+              <label className="text-[10px] sm:text-xs text-white/40 uppercase">Email Address</label>
+              <input value={email} disabled className="w-full mt-1 bg-white/[0.03] border border-white/[0.06] rounded-lg px-3 py-2 text-xs text-white/40 cursor-not-allowed" />
             </div>
 
-            <button
-              onClick={() => nav("/home")}
-              className="bg-green-500 px-4 py-1.5 rounded-lg text-sm hover:bg-green-600"
-            >
-              Open
+            <div>
+              <label className="text-[10px] sm:text-xs text-white/50 uppercase">Full Name</label>
+              <input type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder="Riya Sharma" className="w-full mt-1 bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-xs sm:text-sm focus:ring-2 focus:ring-blue-500" />
+            </div>
+
+            <div>
+              <label className="text-[10px] sm:text-xs text-white/50 uppercase">College</label>
+              <input type="text" value={college} onChange={(e) => setCollege(e.target.value)} placeholder="IIT Madras" className="w-full mt-1 bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-xs sm:text-sm focus:ring-2 focus:ring-blue-500" />
+            </div>
+
+            <div>
+              <label className="text-[10px] sm:text-xs text-white/50 uppercase">Bio</label>
+              <textarea value={bio} onChange={(e) => setBio(e.target.value)} rows={2} className="w-full mt-1 bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-xs sm:text-sm focus:ring-2 focus:ring-blue-500 resize-none" />
+            </div>
+
+            <button onClick={save} disabled={loading} className="w-full mt-2 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-gradient-to-r from-blue-600 to-violet-600 hover:opacity-90 disabled:opacity-40">
+              {loading ? "Saving..." : "Save Profile"}
             </button>
-          </motion.div>
-        ))}
+          </div>
+        </div>
       </div>
 
-      {/* ✏️ EDIT MODAL */}
-      {isOpen && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <motion.div
-            initial={{ scale: 0.8 }}
-            animate={{ scale: 1 }}
-            className="bg-[#1b0f3b] p-6 rounded-2xl w-[90%] max-w-md"
-          >
-            <h2 className="text-lg font-semibold mb-4">Edit Profile</h2>
-
-            <form onSubmit={handleSave} className="space-y-3">
-              <input
-                type="text"
-                value={user.name}
-                onChange={(e) => setUser({ ...user, name: e.target.value })}
-                className="w-full p-2 rounded bg-white/10 outline-none"
-              />
-
-              <input
-                type="text"
-                value={user.college}
-                onChange={(e) => setUser({ ...user, college: e.target.value })}
-                className="w-full p-2 rounded bg-white/10 outline-none"
-              />
-
-              <div className="flex justify-end gap-3 mt-4">
-                <button
-                  type="button"
-                  onClick={() => setIsOpen(false)}
-                  className="px-4 py-1 bg-gray-500 rounded"
-                >
-                  Cancel
-                </button>
-
-                <button
-                  type="submit"
-                  className="px-4 py-1 bg-purple-500 rounded"
-                >
-                  Save
-                </button>
-              </div>
-            </form>
-          </motion.div>
+      {/* Toast */}
+      {msg && (
+        <div className="fixed bottom-4 left-1/2 -translate-x-1/2 px-4 py-2 text-xs sm:text-sm rounded-xl bg-emerald-500/20 border border-emerald-500/30 text-emerald-300">
+          {msg}
         </div>
       )}
-    </div>
-  );
-}
-
-/* 🔹 Small reusable component */
-function InfoCard({ title, value }) {
-  return (
-    <div className="bg-white/10 p-4 rounded-xl border border-white/10 text-left">
-      <p className="text-sm text-gray-400">{title}</p>
-      <p className="font-semibold">{value}</p>
     </div>
   );
 }

@@ -18,6 +18,7 @@ export default function Register() {
   const [email, setEmail] = useState("");
   const [pass, setPass] = useState("");
   const [confirm, setConfirm] = useState("");
+  const [loading, setLoading] = useState(false); // ✅ added
 
   const nav = useNavigate();
 
@@ -33,42 +34,44 @@ export default function Register() {
       return;
     }
 
+    setLoading(true); // ✅ start loader
+
     try {
-      // ✅ Create user
       const userCredential = await createUserWithEmailAndPassword(
         auth,
         email,
         pass
       );
 
-      // ✅ Set display name
       await updateProfile(userCredential.user, {
         displayName: name,
       });
 
-      // ✅ Send email verification
       await sendEmailVerification(userCredential.user);
 
       alert("✅ Verification email sent! Check your inbox.");
 
-      // 🔁 Redirect to login
       nav("/");
     } catch (err) {
       alert(err.message);
+    } finally {
+      setLoading(false); // ✅ stop loader
     }
   };
 
   // 🔥 GOOGLE SIGNUP
   const googleSignup = async () => {
+    setLoading(true); // ✅ start loader
     try {
       const res = await signInWithPopup(auth, googleProvider);
 
-      // Google users are already verified
       if (res.user) {
         nav("/home");
       }
     } catch (err) {
       alert(err.message);
+    } finally {
+      setLoading(false); // ✅ stop loader
     }
   };
 
@@ -168,9 +171,16 @@ export default function Register() {
           {/* REGISTER BUTTON */}
           <button
             onClick={register}
+            disabled={loading}
             className="w-full flex items-center justify-center gap-2 bg-gradient-to-r from-indigo-500 to-purple-600 hover:opacity-90 text-white py-3 rounded-lg font-medium transition"
           >
-            Create Account <FiArrowRight />
+            {loading ? (
+              <svg className="animate-spin h-5 w-5" viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="10" stroke="white" strokeWidth="4" fill="none" />
+              </svg>
+            ) : (
+              <>Create Account <FiArrowRight /></>
+            )}
           </button>
 
           {/* DIVIDER */}
@@ -183,16 +193,24 @@ export default function Register() {
           {/* GOOGLE SIGNUP */}
           <button
             onClick={googleSignup}
+            disabled={loading}
             className="w-full flex items-center justify-center gap-3 border border-gray-600 hover:bg-white/10 text-white py-3 rounded-lg transition"
           >
-            <svg width="20" height="20" viewBox="0 0 48 48">
-              <path fill="#EA4335" d="M24 9.5c3.54 0 6.69 1.22 9.18 3.6l6.84-6.84C35.91 2.73 30.37 0 24 0 14.61 0 6.54 5.48 2.69 13.44l7.98 6.2C12.44 13.5 17.74 9.5 24 9.5z"/>
-              <path fill="#4285F4" d="M46.1 24.5c0-1.63-.15-3.2-.43-4.7H24v9h12.4c-.54 2.9-2.16 5.35-4.6 7l7.2 5.6C43.98 37.2 46.1 31.4 46.1 24.5z"/>
-              <path fill="#FBBC05" d="M10.67 28.64A14.5 14.5 0 0 1 9.5 24c0-1.6.28-3.14.77-4.56l-7.98-6.2A23.93 23.93 0 0 0 0 24c0 3.9.94 7.6 2.61 10.76l8.06-6.12z"/>
-              <path fill="#34A853" d="M24 48c6.37 0 11.72-2.1 15.63-5.7l-7.2-5.6c-2 1.35-4.56 2.15-8.43 2.15-6.26 0-11.56-4-13.47-9.64l-8.06 6.12C6.54 42.52 14.61 48 24 48z"/>
-            </svg>
-
-            Sign up with Google
+            {loading ? (
+              <svg className="animate-spin h-5 w-5" viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="10" stroke="white" strokeWidth="4" fill="none" />
+              </svg>
+            ) : (
+              <>
+                <svg width="20" height="20" viewBox="0 0 48 48">
+                  <path fill="#EA4335" d="M24 9.5c3.54 0 6.69 1.22 9.18 3.6l6.84-6.84C35.91 2.73 30.37 0 24 0 14.61 0 6.54 5.48 2.69 13.44l7.98 6.2C12.44 13.5 17.74 9.5 24 9.5z"/>
+                  <path fill="#4285F4" d="M46.1 24.5c0-1.63-.15-3.2-.43-4.7H24v9h12.4c-.54 2.9-2.16 5.35-4.6 7l7.2 5.6C43.98 37.2 46.1 31.4 46.1 24.5z"/>
+                  <path fill="#FBBC05" d="M10.67 28.64A14.5 14.5 0 0 1 9.5 24c0-1.6.28-3.14.77-4.56l-7.98-6.2A23.93 23.93 0 0 0 0 24c0 3.9.94 7.6 2.61 10.76l8.06-6.12z"/>
+                  <path fill="#34A853" d="M24 48c6.37 0 11.72-2.1 15.63-5.7l-7.2-5.6c-2 1.35-4.56 2.15-8.43 2.15-6.26 0-11.56-4-13.47-9.64l-8.06 6.12C6.54 42.52 14.61 48 24 48z"/>
+                </svg>
+                Sign up with Google
+              </>
+            )}
           </button>
 
           <p className="text-gray-400 text-sm mt-6 text-center">
